@@ -3,8 +3,9 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { AppError, conflict, notFound } from "../lib/errors";
 import { generateSeatNumbers } from "../lib/seatLayout";
-import { dateOnly, idParams, pagination, uuid, vnDayRange } from "../lib/validation";
+import { dateOnly, idParams, pagination, password, uuid, vnDayRange } from "../lib/validation";
 import { createAuthenticate, requireRole } from "../middleware/auth";
+import type { createAuthService } from "../services/auth";
 import { bookingInclude, expireStaleHolds, type BookingService } from "../services/booking";
 
 const money = z.coerce.number().min(0).max(1_000_000_000).transform((n) => new Prisma.Decimal(n.toFixed(2)));
@@ -16,7 +17,7 @@ function csvCell(v: unknown): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function adminRouter(prisma: PrismaClient, bookings: BookingService, accessSecret: string) {
+export function adminRouter(prisma: PrismaClient, bookings: BookingService, accessSecret: string, auth: ReturnType<typeof createAuthService>) {
   const r = Router();
   r.use(createAuthenticate(prisma, accessSecret), requireRole("ADMIN"));
 
@@ -249,6 +250,27 @@ export function adminRouter(prisma: PrismaClient, bookings: BookingService, acce
     const { status } = z.object({ status: z.enum(["ACTIVE", "LOCKED"]) }).parse(req.body);
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user || user.role !== "CUSTOMER") throw notFound("Khong tim thay khach hang");
+    await prisma.user.update({ where: { id }, data: { status } });
+    if (status === "LOCKED") await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    res.json({ id, status });
+  });
+
+  // ---------- Tai khoan quan ly ----------
+  r.get("/admins", async (_req, res) => {
+    const items = await prisma.user.findMany({ where: { role: "ADMIN" }, select: { id: true, email: true, fullName: true, status: true, createdAt: true }, orderBy: { createdAt: "asc" } });
+    res.json({ items });
+  });
+  r.post("/admins", async (req, res) => {
+    const body = z.object({ email: z.string().trim().email().max(254), password, fullName: z.string().trim().min(2).max(100) }).strict().parse(req.body);
+    res.status(201).json({ user: await auth.createAdmin(body) });
+  });
+  r.patch("/admins/:id/status", async (req, res) => {
+    const { id } = idParams.parse(req.params);
+    const { status } = z.object({ status: z.enum(["ACTIVE", "LOCKED"]) }).parse(req.body);
+    // Khong tu khoa minh: nho vay luon con it nhat mot quan ly hoat dong.
+    if (id === req.auth!.id) throw conflict("SELF_LOCK", "Khong the khoa tai khoan cua chinh minh");
+    const user = await prisma.user.findUnique({ where: { id } });
+    if (!user || user.role !== "ADMIN") throw notFound("Khong tim thay tai khoan quan ly");
     await prisma.user.update({ where: { id }, data: { status } });
     if (status === "LOCKED") await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     res.json({ id, status });

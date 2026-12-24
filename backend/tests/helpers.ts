@@ -42,7 +42,7 @@ const uniq = () => `${Date.now().toString(36)}${(counter++).toString(36)}`;
 export async function createAdmin(prisma: PrismaClient, app: Express) {
   const email = `admin-${uniq()}@test.dev`;
   await prisma.user.create({ data: { email, passwordHash: await bcrypt.hash("Admin12345", 4), fullName: "Admin", role: "ADMIN" } });
-  const res = await request(app).post("/api/auth/login").send({ email, password: "Admin12345" });
+  const res = await request(app).post("/api/auth/admin/login").send({ email, password: "Admin12345" });
   return { token: res.body.accessToken as string, id: res.body.user.id as string, email };
 }
 

@@ -13,7 +13,7 @@ const call = async (path, { method = "GET", token, body, headers = {} } = {}) =>
 const stamp = Date.now().toString(36);
 const reg = async (n) => (await call("/api/auth/register", { method: "POST", body: { email: `e2e-${stamp}-${n}@test.dev`, password: "Passw0rd123", fullName: `Khach E2E ${n}` } })).body;
 
-for (const p of ["/", "/login", "/register", "/search?origin=a&destination=b&date=2027-01-01"]) {
+for (const p of ["/", "/login", "/admin/login", "/register", "/search?origin=a&destination=b&date=2027-01-01"]) {
   const r = await fetch(FRONT + p);
   const html = await r.text();
   check(`frontend ${p} -> 200 va co lang=vi`, r.status === 200 && html.includes('lang="vi"'), r.status);
@@ -70,7 +70,7 @@ check("6 nguoi tranh 1 ghe qua HTTP: dung 1 x 201, con lai 409", codes.filter((x
 const winner = race.find((r) => r.status === 201);
 await call(`/api/bookings/${winner.body.booking.id}/cancel`, { method: "POST", token: racers[race.indexOf(winner)].accessToken, body: {} });
 
-const adm = await call("/api/auth/login", { method: "POST", body: ADMIN });
+const adm = await call("/api/auth/admin/login", { method: "POST", body: ADMIN });
 check("admin dang nhap", adm.status === 200 && adm.body.user.role === "ADMIN");
 check("khach vao /api/admin -> 403", (await call("/api/admin/dashboard", { token: u1.accessToken })).status === 403);
 const dash = await call("/api/admin/dashboard", { token: adm.body.accessToken });

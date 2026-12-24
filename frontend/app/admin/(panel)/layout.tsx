@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Loading } from "@/components/ui";
 import { useRequireAuth } from "@/lib/auth-context";
 
-const NAV = [["/admin", "Tổng quan"], ["/admin/buses", "Xe"], ["/admin/routes", "Tuyến"], ["/admin/trips", "Chuyến"], ["/admin/bookings", "Đặt vé"], ["/admin/customers", "Khách hàng"], ["/admin/policy", "Chính sách hủy"], ["/admin/reports", "Báo cáo"]] as const;
+const NAV = [["/admin", "Tổng quan"], ["/admin/buses", "Xe"], ["/admin/routes", "Tuyến"], ["/admin/trips", "Chuyến"], ["/admin/bookings", "Đặt vé"], ["/admin/customers", "Khách hàng"], ["/admin/admins", "Quản lý"], ["/admin/policy", "Chính sách hủy"], ["/admin/reports", "Báo cáo"]] as const;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const user = useRequireAuth("ADMIN");

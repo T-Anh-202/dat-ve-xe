@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import type { PrismaClient, User } from "@prisma/client";
+import type { PrismaClient, Role, User } from "@prisma/client";
 import { AppError, conflict, forbidden, unauthorized } from "../lib/errors";
 import { signAccessToken } from "../lib/jwt";
 import { randomToken, sha256 } from "../lib/security";
@@ -60,10 +60,19 @@ export function createAuthService(prisma: PrismaClient, cfg: AuthConfig) {
       return { user: publicUser(user), ...(await issueTokens(user)) };
     },
 
-    async login(emailRaw: string, password: string) {
+    /** Chi goi tu route da yeu cau role ADMIN. Khong cap token cho tai khoan moi. */
+    async createAdmin(input: { email: string; password: string; fullName: string }) {
+      const email = input.email.trim().toLowerCase();
+      if (await prisma.user.findUnique({ where: { email } })) throw conflict("EMAIL_TAKEN", "Email da duoc dang ky");
+      const passwordHash = await bcrypt.hash(input.password, cfg.bcryptCost ?? 12);
+      return publicUser(await prisma.user.create({ data: { email, passwordHash, fullName: input.fullName.trim(), role: "ADMIN" } }));
+    },
+
+    async login(emailRaw: string, password: string, role: Role) {
       const user = await prisma.user.findUnique({ where: { email: emailRaw.trim().toLowerCase() } });
       const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
-      if (!user || !ok) throw unauthorized("Email hoac mat khau khong dung");
+      // Sai cong dang nhap tra loi y het sai mat khau, de khong lo vai tro cua tai khoan.
+      if (!user || !ok || user.role !== role) throw unauthorized("Email hoac mat khau khong dung");
       if (user.status !== "ACTIVE") throw forbidden("Tai khoan da bi khoa");
       return { user: publicUser(user), ...(await issueTokens(user)) };
     },

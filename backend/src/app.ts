@@ -45,7 +45,7 @@ export function createApp({ prisma, mailer, config }: AppDeps) {
   app.use("/api/auth", authRouter(prisma, auth, config.jwtAccessSecret, config.authRateLimit));
   app.use("/api", publicRouter(prisma));
   app.use("/api/bookings", bookingsRouter(prisma, bookings, config.jwtAccessSecret, config.appBaseUrl));
-  app.use("/api/admin", adminRouter(prisma, bookings, config.jwtAccessSecret));
+  app.use("/api/admin", adminRouter(prisma, bookings, config.jwtAccessSecret, auth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -36,6 +36,18 @@ describe.skipIf(!hasDb)("auth & RBAC (PostgreSQL that)", () => {
     expect(wrong.body.error.message).toBe(ghost.body.error.message);
   });
 
+  it("tach cong dang nhap: khach va quan ly khong dung cheo duoc", async () => {
+    const customer = await registerUser(app);
+    await createAdmin(prisma, app);
+    const admin = await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } });
+    const a = await request(app).post("/api/auth/admin/login").send({ email: customer.email, password: "Passw0rd123" });
+    const b = await request(app).post("/api/auth/login").send({ email: admin.email, password: "Admin12345" });
+    expect(a.status).toBe(401);
+    expect(b.status).toBe(401);
+    expect(a.body.error.message).toBe(b.body.error.message);
+    expect((await request(app).post("/api/auth/admin/login").send({ email: admin.email, password: "Admin12345" })).status).toBe(200);
+  });
+
   it("/me can token; token sai bi tu choi", async () => {
     const u = await registerUser(app);
     expect((await request(app).get("/api/auth/me")).status).toBe(401);

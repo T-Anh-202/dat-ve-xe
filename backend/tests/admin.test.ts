@@ -9,6 +9,24 @@ describe.skipIf(!hasDb)("admin (PostgreSQL that)", () => {
   const A = (t: string) => ({ Authorization: `Bearer ${t}` });
   const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
+  it("quan ly tao them quan ly; khach bi chan; khong tu khoa minh", async () => {
+    const boss = await createAdmin(prisma, app);
+    const customer = await registerUser(app);
+    const body = { email: "quanly2@test.dev", password: "Passw0rd123", fullName: "Quan Ly Hai" };
+    const post = (token: string) => request(app).post("/api/admin/admins").set("Authorization", `Bearer ${token}`).send(body);
+    expect((await post(customer.token)).status).toBe(403);
+    const made = await post(boss.token);
+    expect(made.status).toBe(201);
+    expect(made.body.user.role).toBe("ADMIN");
+    expect(made.body.user.passwordHash).toBeUndefined();
+    expect((await post(boss.token)).status).toBe(409);
+    expect((await request(app).post("/api/auth/admin/login").send({ email: body.email, password: body.password })).status).toBe(200);
+    const lock = (id: string) => request(app).patch(`/api/admin/admins/${id}/status`).set("Authorization", `Bearer ${boss.token}`).send({ status: "LOCKED" });
+    expect((await lock(boss.id)).status).toBe(409);
+    expect((await lock(made.body.user.id)).status).toBe(200);
+    expect((await request(app).post("/api/auth/admin/login").send({ email: body.email, password: body.password })).status).toBe(403);
+  });
+
   it("CRUD xe: tao, sua, ngung, khong xoa/doi ghe khi da co chuyen", async () => {
     const ad = await createAdmin(prisma, app);
     const c = await request(app).post("/api/admin/buses").set(A(ad.token)).send({ plateNumber: "51B-99999", seatCount: 12, seatsPerRow: 4 });

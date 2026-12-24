@@ -31,10 +31,10 @@ E2E qua HTTP (cần backend + frontend đang chạy và đã seed): `node script
 ## API (tiền tố `/api`)
 | Nhóm | Endpoint |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`; `GET/PATCH /auth/me` |
+| Auth | `POST /auth/register`, `/auth/login` (khách), `/auth/admin/login` (quản lý), `/auth/refresh`, `/auth/logout`; `GET/PATCH /auth/me` |
 | Công khai | `GET /locations`, `GET /trips?origin&destination&date`, `GET /trips/:id`, `GET /tickets/verify/:code` |
 | Khách (cần đăng nhập) | `POST /bookings`, `GET /bookings`, `GET /bookings/:id`, `POST /bookings/:id/pay`, `POST /bookings/:id/cancel`, `GET /bookings/:id/ticket.pdf` |
-| Admin (role ADMIN) | `GET /admin/dashboard`; CRUD `/admin/buses`, `/admin/routes`, `/admin/trips`; `PATCH /admin/trips/:id/seats/:seatNumber`; `GET /admin/bookings(/:id)`, `POST /admin/bookings/:id/cancel`; `GET /admin/customers`, `PATCH /admin/customers/:id/status`; `GET/PUT /admin/cancellation-policy`; `GET /admin/reports/revenue?from&to&groupBy=day|route|trip&format=json|csv` |
+| Admin (role ADMIN) | `GET /admin/dashboard`; CRUD `/admin/buses`, `/admin/routes`, `/admin/trips`; `PATCH /admin/trips/:id/seats/:seatNumber`; `GET /admin/bookings(/:id)`, `POST /admin/bookings/:id/cancel`; `GET/POST /admin/admins`, `PATCH /admin/admins/:id/status`; `GET /admin/customers`, `PATCH /admin/customers/:id/status`; `GET/PUT /admin/cancellation-policy`; `GET /admin/reports/revenue?from&to&groupBy=day|route|trip&format=json|csv` |
 
 Lỗi luôn có dạng `{ "error": { "code", "message", "details?" } }`.
 

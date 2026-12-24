@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SeatMap, type SeatInfo } from "@/components/SeatMap";
+import { safeNext } from "@/lib/safe-next";
 import { money, previewRefundPercent } from "@/lib/format";
 
 const seats: SeatInfo[] = ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4"].map((n) => ({ seatNumber: n, status: "AVAILABLE" as const }));
@@ -50,5 +51,15 @@ describe("format", () => {
     expect(previewRefundPercent(tiers, at(10), now)).toBe(50);
     expect(previewRefundPercent(tiers, at(2), now)).toBe(0);
     expect(previewRefundPercent(tiers, at(-1), now)).toBeNull();
+  });
+});
+
+describe("safeNext", () => {
+  it("chan dia chi ngoai va khong cho di cheo khu vuc", () => {
+    for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", null]) expect(safeNext(bad, "customer")).toBe("/");
+    expect(safeNext("/trips/1", "customer")).toBe("/trips/1");
+    expect(safeNext("/admin/buses", "customer")).toBe("/");
+    expect(safeNext("/admin/buses", "admin")).toBe("/admin/buses");
+    expect(safeNext("/bookings", "admin")).toBe("/admin");
   });
 });

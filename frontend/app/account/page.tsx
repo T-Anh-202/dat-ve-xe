@@ -28,7 +28,7 @@ export default function AccountPage() {
     try {
       await api("/api/auth/me", { method: "PATCH", body: { currentPassword: cur, newPassword: next } });
       setSession(null); await logout();
-      window.location.href = "/login";
+      window.location.href = user?.role === "ADMIN" ? "/admin/login" : "/login";
     } catch (e) { setMsg({ ok: false, text: errMsg(e) }); }
   }
   return (
